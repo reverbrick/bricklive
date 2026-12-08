@@ -1,0 +1,5 @@
+// bpm 128
+~bass: speed 4.0 >> seq 36 36 48 36 _ 39 36 46 >> squsynth 0.005 0.15 >> lpf 900.0 6.0 >> mul 0.4
+~kick: speed 4.0 >> seq 60 60 60 60 >> bd 0.25
+~hat: speed 8.0 >> seq _ 60 _ 60 >> hh 0.02 >> mul 0.3
+o: mix ~bass ~kick ~hat >> plate 0.05

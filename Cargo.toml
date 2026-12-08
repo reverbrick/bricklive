@@ -1,0 +1,17 @@
+[package]
+name = "bricklive"
+version = "0.1.0"
+edition = "2021"
+description = "BrickLive: a glicol livecoding instrument for the TrimUI Brick, edited from a dictionary with the d-pad"
+license = "MIT"
+
+[dependencies]
+# glicol's engine (MIT), pinned
+glicol = { git = "https://github.com/chaosprint/glicol", rev = "36873c2" }
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,91 @@
+name: build
+
+# Cross-compiled for the Brick (aarch64, glibc 2.33) on GitHub's x86 runners, inside
+# Debian 11 (glibc 2.31), so the binary runs on the device unmodified. The Mac only
+# downloads the artifact and pushes it: scripts/deploy.sh
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: debian:bullseye
+    steps:
+      - name: Debian 11 archive sources (bullseye is EOL)
+        run: |
+          printf '%s\n' \
+            'deb http://archive.debian.org/debian bullseye main' \
+            'deb http://archive.debian.org/debian bullseye-updates main' \
+            'deb http://archive.debian.org/debian-security bullseye-security main' \
+            > /etc/apt/sources.list
+          rm -f /etc/apt/sources.list.d/*
+          echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git gcc libc6-dev gcc-aarch64-linux-gnu libc6-dev-arm64-cross binutils-aarch64-linux-gnu zip
+
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        run: |
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --target aarch64-unknown-linux-gnu
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}-v1
+
+      - name: Test (host)
+        run: cargo test --release
+
+      - name: Check the example scores with glicol
+        run: for f in examples/*.glicol; do cargo run -q --release -- --check "$f"; done
+
+      - name: Build for the Brick
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
+          AR_aarch64_unknown_linux_gnu: aarch64-linux-gnu-ar
+        run: cargo build --release --target aarch64-unknown-linux-gnu
+
+      - name: Bundle
+        run: |
+          B=out/BrickLive
+          mkdir -p $B/bin $B/examples $B/BrickLive.pak
+          cp target/aarch64-unknown-linux-gnu/release/bricklive $B/bin/
+          cp examples/*.glicol $B/examples/
+          cp device/BrickLive.pak/launch.sh $B/BrickLive.pak/
+          chmod +x $B/bin/bricklive $B/BrickLive.pak/launch.sh
+          echo "bricklive $(git rev-parse --short HEAD 2>/dev/null || echo "$GITHUB_SHA" | cut -c1-7) built $(date -u +%FT%TZ)" > $B/VERSION.txt
+          cat $B/VERSION.txt
+
+      - name: ABI check (aarch64, glibc <= 2.33, only libc/libm/libdl/libpthread/libgcc)
+        run: |
+          f=out/BrickLive/bin/bricklive
+          aarch64-linux-gnu-readelf -h $f | grep -q AArch64
+          max=$(aarch64-linux-gnu-objdump -T $f | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          echo "needs $max"; aarch64-linux-gnu-readelf -d $f | grep NEEDED
+          [ "$(printf '%s\nGLIBC_2.33\n' "$max" | sort -V | tail -1)" = GLIBC_2.33 ]
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BrickLive
+          path: out/
+          retention-days: 30
+
+      - name: Release zip (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: cd out && zip -r ../BrickLive-${GITHUB_REF_NAME}.zip BrickLive
+
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: BrickLive-*.zip
