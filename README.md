@@ -14,7 +14,7 @@ It's a sibling of [BrickCollider](https://github.com/reverbrick/brickcollider) a
 - **Rows and cells.** Each node of a chain is a row, and every word in it is a cell you can move to: line names, node names, numbers, notes and references.
 - **The dictionary.** Press A on a node name, or on `+` at the end of a chain, to open a list of all the nodes. They're grouped as sources, sequencing, synths, drums, filters, envelopes, math, effects and mixing. A panel shows what the selected node does, its arguments and ranges, and an example.
 - **Values.** Hold A and use the d-pad to change the value under the cursor.
-  - Frequencies and times move a semitone at a time (up/down: an octave), and other numbers move 1% (up/down: 10%).
+  - Frequencies and times move a semitone at a time (up/down: an octave), and other numbers move one decimal digit that follows the value: 0.4 moves by 0.01, 4.0 by 0.1, 40 by 1 (up/down: ten times that). Zero is always reachable.
   - Notes move a semitone at a time (up/down: an octave).
   - Node names switch to the next node of the same kind (up/down: the next kind). Numbers carry over where they fit.
   - Line names cycle through `o`, `~a` … `~z`, `~bass` and so on, and every reference to the line is renamed with it.

@@ -473,8 +473,9 @@ impl App {
         }
         if self.gap_dirty {
             self.gap_dirty = false;
-            fb.rect(0, ROWS_Y + VIS * ROW_H, fb.w, fb.h - ROWS_Y - VIS * ROW_H, BG);
-            fb.rect(0, HEAD_H, fb.w, ROWS_Y - HEAD_H, BG);
+            // everything under the header: rows past the end of the score are never
+            // drawn, so a closed list would otherwise stay visible there
+            fb.rect(0, HEAD_H, fb.w, fb.h - HEAD_H, BG);
             self.help_drawn.clear();
             return;
         }

@@ -125,11 +125,18 @@ pub fn step(v: f32, kind: &Kind, d: i32, big: bool, fine: bool) -> f32 {
         let base = if v.abs() < min.max(1e-6) { min.max(1e-6) } else { v };
         base * 2f32.powf(d * semis / 12.0)
     } else {
-        let span = max - min;
-        let s = span * if big { 0.1 } else if fine { 0.001 } else { 0.01 };
-        // a round step for round ranges
-        let s = if span >= 100.0 && !fine { s.round().max(1.0) } else { s };
-        v + d * s
+        // Decimal steps that follow the value, like turning one digit: 0.4 moves by
+        // 0.01 (big: 0.1), 4.0 by 0.1, 40 by 1. Moving toward zero uses the smaller
+        // step at a power of ten (1.0 down goes to 0.99), so zero is always reachable.
+        let toward_zero = v != 0.0 && (v > 0.0) != (d > 0.0);
+        let a = if toward_zero { v.abs() * 0.999 } else { v.abs() };
+        let unit = if a < 1.0 { 0.01 } else { 10f32.powf(a.log10().floor()) / 10.0 };
+        let s = unit * if big { 10.0 } else if fine { 0.1 } else { 1.0 };
+        // never more than a tenth of a narrow range (plate mix 0..1)
+        let s = s.min((max - min) * 0.1);
+        let out = v + d * s;
+        // crossing zero stops at it
+        if toward_zero && (out > 0.0) != (v > 0.0) { 0.0 } else { out }
     };
     let out = out.clamp(min, max);
     if int { out.round() } else { tidy(out) }
@@ -159,9 +166,21 @@ mod tests {
         assert_eq!(step(1000.0, &f, 1, true, false), 2000.0); // an octave
         assert_eq!(step(19000.0, &f, 1, true, false), 20000.0); // clamped
         let q = NODES[lookup("lpf").unwrap()].args[1].kind;
-        assert!((step(1.0, &q, 1, false, false) - 1.099).abs() < 1e-3);
+        assert_eq!(step(1.0, &q, 1, false, false), 1.1);
         let seed = NODES[lookup("noise").unwrap()].args[0].kind;
         assert_eq!(step(42.0, &seed, -1, true, false), 32.0);
+        let by = NODES[lookup("mul").unwrap()].args[0].kind;
+        let mut v = 0.4;
+        for _ in 0..4 { v = step(v, &by, -1, true, false); }
+        assert_eq!(v, 0.0); // 0.4 -> 0.3 -> 0.2 -> 0.1 -> 0.0
+        assert_eq!(step(0.4, &by, 1, false, false), 0.41);
+        assert_eq!(step(1.0, &by, -1, false, false), 0.99);
+        assert_eq!(step(1.0, &by, 1, false, false), 1.1);
+        assert_eq!(step(0.05, &by, -1, true, false), 0.0); // stops at zero
+        assert_eq!(step(0.0, &by, -1, false, false), -0.01);
+        assert_eq!(step(40.0, &by, 1, false, false), 41.0);
+        let mix = NODES[lookup("plate").unwrap()].args[0].kind;
+        assert_eq!(step(0.4, &mix, -1, true, false), 0.3);
         assert_eq!(fmt_num(440.0, false), "440.0");
         assert_eq!(fmt_num(0.0123, false), "0.012");
         assert_eq!(fmt_num(-0.5, false), "-0.5");
