@@ -1,0 +1,4 @@
+// bpm 110
+~lead: speed 1.0 >> seq 69 _ 72 74 76 _ 74 72 >> trisynth 0.01 0.25 >> mul 0.4
+~echo: mix ~lead >> delayms 410.0 >> mul 0.4
+o: mix ~lead ~echo >> plate 0.2 >> mul 0.75

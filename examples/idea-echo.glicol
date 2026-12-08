@@ -1,0 +1,6 @@
+// bpm 120
+~lead: speed 1.0 >> seq 76 _ _ 79 _ _ 74 _ >> squsynth 0.005 0.1 >> lpf 2500.0 1.0 >> mul 0.3
+~e1: mix ~lead >> delayms 375.0 >> mul 0.5
+~e2: mix ~e1 >> delayms 375.0 >> mul 0.5
+~e3: mix ~e2 >> delayms 375.0 >> lpf 1200.0 1.0 >> mul 0.5
+o: mix ~lead ~e1 ~e2 ~e3 >> mul 0.55

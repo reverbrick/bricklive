@@ -14,7 +14,8 @@ It's a sibling of [BrickCollider](https://github.com/reverbrick/brickcollider) a
 - **Rows and cells.** Each node of a chain is a row, and every word in it is a cell you can move to: line names, node names, numbers, notes and references.
 - **The dictionary.** Press A on a node name, or on `+` at the end of a chain, to open a list of all the nodes. They're grouped as sources, sequencing, synths, drums, filters, envelopes, math, effects and mixing. A panel shows what the selected node does, its arguments and ranges, and an example.
 - **Values.** Hold A and use the d-pad to change the value under the cursor.
-  - Frequencies and times move a semitone at a time (up/down: an octave), and other numbers move one decimal digit that follows the value: 0.4 moves by 0.01, 4.0 by 0.1, 40 by 1 (up/down: ten times that). Zero is always reachable.
+  - Numbers turn one digit, the last one shown: 0.125 moves by 0.001 (up/down: 0.01), 0.4 by 0.1, 250 by 1. Hold X for one digit finer. The digit stays while the cursor stays on the number, so 0.129 goes on to 0.131, not 0.14. Stepping across zero stops at zero.
+  - Frequencies and cutoffs move a semitone at a time (up/down: an octave; with X, a tenth of a semitone).
   - Notes move a semitone at a time (up/down: an octave).
   - Node names switch to the next node of the same kind (up/down: the next kind). Numbers carry over where they fit.
   - Line names cycle through `o`, `~a` … `~z`, `~bass` and so on, and every reference to the line is renamed with it.
@@ -45,7 +46,51 @@ Scores are plain glicol text files, kept in `BrickLive/scores/*.glicol` on the S
 - The first line is a `// bpm 120` comment, and the rest runs unchanged in glicol's web editor.
 - Code BrickLive doesn't know, such as `meta` or `eval` scripts, is kept as text: you can see it and delete it, and it still runs.
 - A score is saved when you run it, switch scores or quit.
-- The examples in [examples/](examples/) (demo, drone, acid) are copied into `scores/` once, so a deploy never overwrites your scores.
+- The examples in [examples/](examples/) are copied into `scores/` once, so a deploy never overwrites your scores. To get a newer version of one, delete your copy on the SD card.
+
+## Examples
+
+25 scores come with the app, grouped by name in SCORES. Each one plays without clipping, even with every part turned up; `all_play` tests this. A step of a `seq` lasts a bar ÷ (speed × steps), and a bar is 4 beats: `speed 4.0 >> seq 60` is a kick on every beat, and `speed 1.0` with 8 steps is eighth notes.
+
+**Starters**, small scores to build from:
+
+| Score | What it is |
+|---|---|
+| `start-beat` | kick on every beat, snare on 2 and 4, off-beat hats |
+| `start-bass` | a saw bass line through a low-pass, with a kick |
+| `start-pad` | an A minor chord of three saws, a slow LFO on the filter |
+| `start-melody` | a triangle lead with an echo line |
+| `start-chords` | Am F C G as three voices and a bass, one chord every half bar |
+| `demo`, `acid`, `drone` | the first three examples |
+
+**Ideas**, one technique each:
+
+| Score | Technique |
+|---|---|
+| `idea-wobble` | an LFO line (`~wob`) as the filter cutoff |
+| `idea-tremolo` | `mul ~trem`: volume moved by an LFO |
+| `idea-autopan` | `pan ~side`: position moved by an LFO |
+| `idea-echo` | echoes as lines: `~e1` delays the lead, `~e2` delays `~e1`, … |
+| `idea-pluck` | `imp >> envperc` as an envelope for an oscillator |
+| `idea-fm` | a sine whose frequency is another sine |
+| `idea-riser` | noise through a slowly sweeping filter |
+| `idea-poly` | 4 against 3 against 5: seqs of different lengths over one bar |
+| `idea-rolls` | divided steps (`60+60+60`) for rolls and fills |
+| `idea-stereo` | `balance`: two saws a little out of tune, left and right |
+| `idea-shimmer` | all-pass filters in a row, then plate reverb |
+
+**Live templates**, for playing a set. Only the kick (or the drone) plays at first; every other part ends in `mul 0.0`, its fader. Hold A on the 0.0 and press up to bring a part in at 1.0, or right to raise it slowly. Down takes it out again. Each score's `o` line ends in a master `mul`, the master fader.
+
+| Score | BPM | Parts |
+|---|---|---|
+| `live-techno` | 130 | kick, hat, clap, bass with a moving filter, stab, noise sweep |
+| `live-house` | 122 | kick, hat, shaker, clap, bass, three chord voices |
+| `live-acid` | 135 | kick, hat, clap, a resonant acid line, its echo |
+| `live-dnb` | 172 | two-step kick, snare, ghost snares, hat, sub bass, reese bass |
+| `live-dub` | 140 | one-drop kick and rim, skank chord with three echoes, bass, hat |
+| `live-ambient` | 70 | drone, fifth, a ping and its echo, wind, slow notes |
+
+Ways to play them: bring parts in one at a time, take the kick out for a break, move a filter cutoff or the LFO's speed, or change a note in a `seq`: it's heard on the next pass, in time.
 
 ## Install
 

@@ -1,0 +1,6 @@
+// bpm 100
+~root: speed 0.5 >> seq 57 53 48 55 >> sawsynth 0.05 1.2 >> lpf 1400.0 1.0 >> mul 0.2
+~third: speed 0.5 >> seq 60 57 52 59 >> sawsynth 0.05 1.2 >> lpf 1400.0 1.0 >> mul 0.15
+~fifth: speed 0.5 >> seq 64 60 55 62 >> sawsynth 0.05 1.2 >> lpf 1400.0 1.0 >> mul 0.15
+~bass: speed 0.5 >> seq 33 29 36 31 >> trisynth 0.02 1.5 >> mul 0.4
+o: mix ~root ~third ~fifth ~bass >> plate 0.3

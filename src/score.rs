@@ -207,7 +207,7 @@ pub const DEFAULT: &str = "// bpm 120
 ~kick: speed 4.0 >> seq 60 _ 60 _ >> bd 0.2
 ~hat: speed 4.0 >> seq _ 60 _ 60+60 >> hh 0.03 >> mul 0.4
 ~bass: speed 2.0 >> seq 36 _ 36 39 _ 43 _ 34 >> sawsynth 0.01 0.2 >> lpf 600.0 2.0 >> mul 0.5
-o: mix ~kick ~hat ~bass >> plate 0.1
+o: mix ~kick ~hat ~bass >> plate 0.1 >> mul 0.75
 ";
 
 #[cfg(test)]

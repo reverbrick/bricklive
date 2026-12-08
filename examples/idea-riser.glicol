@@ -1,0 +1,5 @@
+// bpm 128
+~sweep: sin 0.06 >> mul 4000.0 >> add 4500.0
+~air: noise 42 >> lpf ~sweep 5.0 >> mul 0.15
+~kick: speed 4.0 >> seq 60 >> bd 0.25
+o: mix ~air ~kick >> mul 0.6

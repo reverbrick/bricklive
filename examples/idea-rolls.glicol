@@ -1,0 +1,5 @@
+// bpm 124
+~kick: speed 4.0 >> seq 60 >> bd 0.25
+~hat: speed 2.0 >> seq 60 60 60+60 60 60 60+60+60 60 60+60+60+60 >> hh 0.02 >> mul 0.35
+~snare: speed 1.0 >> seq _ _ 60 _ _ _ 60 60+60+60 >> sn 0.1 >> mul 0.5
+o: mix ~kick ~hat ~snare >> mul 0.45

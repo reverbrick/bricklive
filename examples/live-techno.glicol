@@ -1,0 +1,10 @@
+// bpm 130
+~kick: speed 4.0 >> seq 60 >> bd 0.3 >> mul 0.9
+~hat: speed 4.0 >> seq _ _ 60 _ >> hh 0.04 >> mul 0.0
+~clap: speed 2.0 >> seq _ _ _ _ 60 _ _ _ >> sn 0.12 >> mul 0.0
+~cut: sin 0.1 >> mul 600.0 >> add 900.0
+~bass: speed 4.0 >> seq _ _ 45 45 >> sawsynth 0.005 0.12 >> lpf ~cut 4.0 >> mul 0.0
+~stab: speed 1.0 >> seq _ _ 69 _ _ 72 _ _ >> squsynth 0.005 0.2 >> lpf 1800.0 2.0 >> mul 0.0
+~sweep: sin 0.03 >> mul 4000.0 >> add 5000.0
+~fx: noise 7 >> hpf ~sweep 6.0 >> mul 0.0
+o: mix ~kick ~hat ~clap ~bass ~stab ~fx >> plate 0.05 >> mul 0.25

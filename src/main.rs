@@ -77,6 +77,8 @@ struct App {
     head_drawn: String,
     help_drawn: String,
     gap_dirty: bool,
+    /// the digit numbers step by on the cell being changed
+    digit: Option<(Target, u32)>,
     held: Held,
     dpad: Option<(u16, Instant)>,
     hw_vol: Option<i32>,
@@ -167,7 +169,7 @@ impl App {
         let mut a = App {
             score, dir, path, rows: vec![], cur: Cursor::default(), top: 0, playing: None, sent: None, error: None,
             live_due: None, last_send: Instant::now(), tx, meter, lister: None, drawn: vec![None; VIS], head_drawn: String::new(),
-            help_drawn: String::new(), gap_dirty: true, held: Held::default(), dpad: None, hw_vol: None,
+            help_drawn: String::new(), gap_dirty: true, digit: None, held: Held::default(), dpad: None, hw_vol: None,
         };
         a.relayout(None);
         a
@@ -413,7 +415,7 @@ impl App {
             let Some(t) = self.target() else { return };
             let was_live = self.status().0 == "LIVE";
             let (d, big) = if dx != 0 { (dx as i32, false) } else { (-dy as i32, true) };
-            let c = editor::adjust(&mut self.score, t, d, big, self.held.x);
+            let c = editor::adjust(&mut self.score, t, d, big, self.held.x, &mut self.digit);
             if t == Target::Bpm && c != Change::None && self.playing.is_some() {
                 let _ = self.tx.send(audio::Cmd::Bpm(self.score.bpm));
                 if let Some(p) = &mut self.playing { if was_live { p.1 = self.score.bpm; } }
@@ -737,5 +739,47 @@ mod resync {
             let o = onsets2(a, b, 0.7, 3.0);
             assert!(on_grid(&o, 0.5, 0.0, 0.7) && on_grid(&o, grid, 0.7, 3.0), "{b}: {o:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod examples {
+    use crate::score::Score;
+    /// Peak of either channel over `secs`.
+    fn peak(code: &str, bpm: f32, secs: f32) -> f32 {
+        let mut e = glicol::Engine::<{ crate::audio::BLOCK }>::new();
+        e.set_sr(48000);
+        e.set_bpm(bpm);
+        e.update_with_code(code).unwrap();
+        let mut p = 0f32;
+        for _ in 0..(secs * 48000.0 / 128.0) as usize {
+            let b = e.next_block(vec![]);
+            for ch in b.iter().take(2) { for x in ch.iter() { p = p.max(x.abs()); } }
+        }
+        p
+    }
+    /// Every bundled score: editable, stable through a save, accepted by glicol, and
+    /// audible without clipping, also with every muted part brought in.
+    #[test] fn all_play() {
+        let mut files: Vec<_> = std::fs::read_dir("examples").unwrap().flatten().map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == "glicol")).collect();
+        files.sort();
+        assert!(files.len() >= 20);
+        let mut bad = vec![];
+        for f in files {
+            let name = f.file_stem().unwrap().to_string_lossy().into_owned();
+            assert!(name.len() <= 15, "{name}: the header shows 15 characters");
+            let s = Score::parse(&std::fs::read_to_string(&f).unwrap());
+            for l in &s.lines { for n in &l.nodes { assert!(n.def.is_some(), "{name}: {} is not editable", n.code()); } }
+            assert_eq!(Score::parse(&s.text()).code(), s.code(), "{name}: changes when saved");
+            assert_eq!(super::check(&s.code()), Ok(()), "{name}");
+            let p = peak(&s.code(), s.bpm, 8.0);
+            let all_in = s.code().replace("mul 0.0", "mul 0.4");
+            let q = peak(&all_in, s.bpm, 8.0);
+            println!("{name:16} peak {p:.2}  all in {q:.2}");
+            if p <= 0.05 { bad.push(format!("{name}: nearly silent ({p})")); }
+            if p >= 1.0 || q >= 1.0 { bad.push(format!("{name}: clips ({p:.2}, all in {q:.2})")); }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
     }
 }

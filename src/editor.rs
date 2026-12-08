@@ -165,7 +165,8 @@ fn cycle<T: PartialEq + Clone>(list: &[T], cur: &T, d: i32) -> Option<T> {
 fn node_mut(s: &mut Score, l: usize, n: usize) -> Option<&mut Node> { s.lines.get_mut(l)?.nodes.get_mut(n) }
 
 /// Change the value under the cursor: d = -1/+1, `big` for up/down, `fine` with X.
-pub fn adjust(s: &mut Score, t: Target, d: i32, big: bool, fine: bool) -> Change {
+/// `digit` keeps the digit numbers step by while the cursor stays on one.
+pub fn adjust(s: &mut Score, t: Target, d: i32, big: bool, fine: bool, digit: &mut Option<(Target, u32)>) -> Change {
     let refs = s.refs();
     match t {
         Target::Bpm => {
@@ -201,9 +202,18 @@ pub fn adjust(s: &mut Score, t: Target, d: i32, big: bool, fine: bool) -> Change
         Target::Arg(l, n, a) => {
             let Some(node) = node_mut(s, l, n) else { return Change::None };
             let Some(def) = node.def else { return Change::None };
-            let kind = NODES[def].args[a].kind;
+            let arg = NODES[def].args[a];
             match &mut node.args[a] {
-                Val::Num(x) => { let v = dict::step(*x, &kind, d, big, fine); if v == *x { return Change::None } *x = v; Change::Value }
+                Val::Num(x) => {
+                    let kept = digit.filter(|(dt, _)| *dt == t).map(|(_, n)| n);
+                    let n = dict::step_digit(*x, &arg, kept, fine);
+                    let v = dict::step(*x, &arg, d, big, fine, n);
+                    // remember the digit, unless X made it finer only for this step
+                    *digit = Some((t, if fine { kept.unwrap_or(0).max(dict::precision(v, &arg)) } else { n }));
+                    if v == *x { return Change::None }
+                    *x = v;
+                    Change::Value
+                }
                 Val::Ref(r) => { let Some(v) = cycle(&refs, r, d) else { return Change::None }; if v == *r { return Change::None } *r = v; Change::Structure }
                 _ => Change::None,
             }
@@ -399,7 +409,7 @@ mod tests {
     #[test] fn edits() {
         let mut s = Score::parse(DEFAULT);
         // kick: speed 4.0 >> seq 60 _ 60 _ >> bd 0.2
-        assert_eq!(adjust(&mut s, Target::Elem(0, 1, 0, 0, 0), 1, true, false), Change::Value);
+        assert_eq!(adjust(&mut s, Target::Elem(0, 1, 0, 0, 0), 1, true, false, &mut None), Change::Value);
         assert_eq!(toggle_rest(&mut s, Target::Elem(0, 1, 0, 1, 0)), Change::Structure);
         assert_eq!(s.lines[0].nodes[1].code(), "seq 72 72 60 _");
         split(&mut s, Target::Elem(0, 1, 0, 2, 0));
@@ -407,10 +417,10 @@ mod tests {
         delete(&mut s, Target::Elem(0, 1, 0, 3, 0));
         assert_eq!(s.lines[0].nodes[1].code(), "seq 72 72 60+60");
         // next node in the category: bd -> sn
-        adjust(&mut s, Target::NodeName(0, 2), 1, false, false);
+        adjust(&mut s, Target::NodeName(0, 2), 1, false, false, &mut None);
         assert_eq!(s.lines[0].nodes[2].code(), "sn 0.2");
         // renaming a line renames its uses
-        adjust(&mut s, Target::LineName(0), 1, false, false);
+        adjust(&mut s, Target::LineName(0), 1, false, false, &mut None);
         let name = s.lines[0].name.clone();
         assert!(s.code().contains(&format!("mix {name} ")), "{}", s.code());
         let t = place_node(&mut s, Place::NewLine, dict::lookup("sin").unwrap());

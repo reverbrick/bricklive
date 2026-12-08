@@ -1,0 +1,4 @@
+// bpm 90
+~l: saw 110.0 >> lpf 900.0 1.0 >> mul 0.5
+~r: saw 110.7 >> lpf 900.0 1.0 >> mul 0.5
+o: balance ~l ~r

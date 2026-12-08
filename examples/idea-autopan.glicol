@@ -1,0 +1,4 @@
+// bpm 120
+~side: sin 0.25
+~arp: speed 2.0 >> seq 69 72 76 81 76 72 69 64 >> trisynth 0.002 0.12 >> mul 0.35 >> pan ~side
+o: mix ~arp >> plate 0.2 >> mul 0.8

@@ -1,0 +1,10 @@
+// bpm 140
+~kick: speed 1.0 >> seq _ _ _ _ 60 _ _ _ >> bd 0.4 >> mul 0.9
+~rim: speed 1.0 >> seq _ _ _ _ 60 _ _ _ >> sn 0.05 >> mul 0.0
+~skank: speed 2.0 >> seq _ _ 57+57 _ >> squsynth 0.002 0.08 >> lpf 1600.0 1.0 >> mul 0.0
+~e1: mix ~skank >> delayms 321.0 >> mul 0.6
+~e2: mix ~e1 >> delayms 321.0 >> lpf 1000.0 1.0 >> mul 0.6
+~e3: mix ~e2 >> delayms 321.0 >> lpf 700.0 1.0 >> mul 0.6
+~bass: speed 0.5 >> seq 45 _ _ 45 48 _ 43 _ 45 _ _ _ 40 _ 43 _ >> trisynth 0.01 0.3 >> mul 0.0
+~hat: speed 4.0 >> seq _ _ 60 _ >> hh 0.03 >> mul 0.0
+o: mix ~kick ~rim ~skank ~e1 ~e2 ~e3 ~bass ~hat >> plate 0.15 >> mul 0.6

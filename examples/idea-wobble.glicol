@@ -1,0 +1,6 @@
+// bpm 140
+~wob: sin 4.67 >> mul 900.0 >> add 1100.0
+~bass: speed 0.5 >> seq 33 33 36 31 >> sawsynth 0.01 2.0 >> lpf ~wob 6.0 >> mul 0.35
+~kick: speed 2.0 >> seq 60 _ _ _ _ _ _ _ >> bd 0.4
+~snare: speed 1.0 >> seq _ _ _ _ 60 _ _ _ >> sn 0.2 >> mul 0.6
+o: mix ~bass ~kick ~snare >> mul 0.5

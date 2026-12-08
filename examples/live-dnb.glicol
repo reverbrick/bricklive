@@ -1,0 +1,9 @@
+// bpm 172
+~kick: speed 1.0 >> seq 60 _ _ _ _ _ _ 60 _ _ 60 _ _ _ _ _ >> bd 0.2 >> mul 0.9
+~snare: speed 1.0 >> seq _ _ _ _ 60 _ _ _ _ _ _ _ 60 _ _ _ >> sn 0.12 >> mul 0.0
+~ghost: speed 1.0 >> seq _ _ _ _ _ _ _ _ _ 60 _ _ _ _ _ 60 >> sn 0.04 >> mul 0.0
+~hat: speed 4.0 >> seq _ _ 60 _ >> hh 0.03 >> mul 0.0
+~sub: speed 0.5 >> seq 33 _ 33 31 _ _ 36 _ >> trisynth 0.01 0.4 >> mul 0.0
+~cut: sin 0.15 >> mul 500.0 >> add 700.0
+~reese: speed 0.5 >> seq 45 _ 45 43 _ _ 48 _ >> sawsynth 0.01 0.4 >> lpf ~cut 3.0 >> mul 0.0
+o: mix ~kick ~snare ~ghost ~hat ~sub ~reese >> plate 0.05 >> mul 0.6

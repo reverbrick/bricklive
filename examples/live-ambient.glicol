@@ -1,0 +1,11 @@
+// bpm 70
+~lfo: sin 0.05 >> mul 400.0 >> add 700.0
+~drone: saw 55.0 >> lpf ~lfo 2.0 >> mul 0.3
+~fifth: saw 82.41 >> lpf ~lfo 2.0 >> mul 0.0
+~env: imp 1.17 >> envperc 0.002 0.8
+~ping: sin 1318.5 >> mul ~env >> mul 0.0
+~echo: mix ~ping >> delayms 643.0 >> mul 0.5
+~gust: sin 0.03 >> mul 1500.0 >> add 2000.0
+~wind: noise 3 >> lpf ~gust 3.0 >> mul 0.0
+~notes: speed 0.25 >> seq 64 67 71 69 >> trisynth 1.5 4.0 >> mul 0.0
+o: mix ~drone ~fifth ~ping ~echo ~wind ~notes >> plate 0.5 >> mul 0.35

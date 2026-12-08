@@ -1,0 +1,6 @@
+// bpm 80
+~lfo: sin 0.07 >> mul 500.0 >> add 900.0
+~a: saw 110.0 >> lpf ~lfo 1.5 >> mul 0.12
+~c: saw 130.81 >> lpf ~lfo 1.5 >> mul 0.1
+~e: saw 164.81 >> lpf ~lfo 1.5 >> mul 0.1
+o: mix ~a ~c ~e >> plate 0.4

@@ -1,0 +1,4 @@
+// bpm 90
+~trem: sin 6.0 >> mul 0.5 >> add 0.5
+~keys: speed 0.5 >> seq 57 60 55 52 >> trisynth 0.02 1.5 >> mul ~trem >> mul 0.8
+o: mix ~keys >> plate 0.3

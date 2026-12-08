@@ -1,0 +1,5 @@
+// bpm 100
+~mod: sin 110.0 >> mul 300.0 >> add 220.0
+~bell: sin ~mod >> mul 0.2
+~deep: sin 55.0 >> mul 0.3
+o: mix ~bell ~deep >> plate 0.3

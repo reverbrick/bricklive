@@ -1,0 +1,5 @@
+// bpm 100
+~four: speed 1.0 >> seq 60 60 60 60 >> bd 0.2
+~three: speed 1.0 >> seq 60 60 60 >> sn 0.08 >> mul 0.4
+~five: speed 1.0 >> seq 81 76 74 76 69 >> trisynth 0.002 0.1 >> mul 0.3
+o: mix ~four ~three ~five >> plate 0.15 >> mul 0.4

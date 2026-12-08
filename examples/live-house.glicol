@@ -1,0 +1,10 @@
+// bpm 122
+~kick: speed 4.0 >> seq 60 >> bd 0.25 >> mul 0.8
+~hat: speed 4.0 >> seq _ _ 60 _ >> hh 0.05 >> mul 0.0
+~shaker: speed 4.0 >> seq 60 60 60 60 >> hh 0.01 >> mul 0.0
+~clap: speed 2.0 >> seq _ _ _ _ 60 _ _ _ >> sn 0.15 >> mul 0.0
+~bass: speed 1.0 >> seq _ 45 _ 45 _ 48 _ 43 >> trisynth 0.01 0.2 >> mul 0.0
+~chord1: speed 1.0 >> seq _ _ 69 _ _ 69 _ _ >> sawsynth 0.01 0.25 >> lpf 1500.0 1.0 >> mul 0.0
+~chord2: speed 1.0 >> seq _ _ 72 _ _ 72 _ _ >> sawsynth 0.01 0.25 >> lpf 1500.0 1.0 >> mul 0.0
+~chord3: speed 1.0 >> seq _ _ 76 _ _ 76 _ _ >> sawsynth 0.01 0.25 >> lpf 1500.0 1.0 >> mul 0.0
+o: mix ~kick ~hat ~shaker ~clap ~bass ~chord1 ~chord2 ~chord3 >> plate 0.1 >> mul 0.3

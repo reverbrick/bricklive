@@ -1,0 +1,4 @@
+// bpm 120
+~bass: speed 1.0 >> seq 45 _ 45 48 _ 45 52 50 >> sawsynth 0.005 0.2 >> lpf 700.0 3.0 >> mul 0.5
+~kick: speed 4.0 >> seq 60 >> bd 0.25 >> mul 0.8
+o: mix ~bass ~kick >> mul 0.6

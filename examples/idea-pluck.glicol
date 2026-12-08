@@ -1,0 +1,6 @@
+// bpm 120
+~env: imp 4.0 >> envperc 0.001 0.12
+~env2: imp 3.0 >> envperc 0.001 0.3
+~hi: sin 880.0 >> mul ~env >> mul 0.3
+~lo: tri 220.0 >> mul ~env2 >> mul 0.4
+o: mix ~hi ~lo >> plate 0.25
