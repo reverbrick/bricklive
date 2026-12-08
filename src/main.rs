@@ -77,8 +77,6 @@ struct App {
     head_drawn: String,
     help_drawn: String,
     gap_dirty: bool,
-    /// the digit numbers step by on the cell being changed
-    digit: Option<(Target, u32)>,
     held: Held,
     dpad: Option<(u16, Instant)>,
     hw_vol: Option<i32>,
@@ -169,7 +167,7 @@ impl App {
         let mut a = App {
             score, dir, path, rows: vec![], cur: Cursor::default(), top: 0, playing: None, sent: None, error: None,
             live_due: None, last_send: Instant::now(), tx, meter, lister: None, drawn: vec![None; VIS], head_drawn: String::new(),
-            help_drawn: String::new(), gap_dirty: true, digit: None, held: Held::default(), dpad: None, hw_vol: None,
+            help_drawn: String::new(), gap_dirty: true, held: Held::default(), dpad: None, hw_vol: None,
         };
         a.relayout(None);
         a
@@ -415,7 +413,7 @@ impl App {
             let Some(t) = self.target() else { return };
             let was_live = self.status().0 == "LIVE";
             let (d, big) = if dx != 0 { (dx as i32, false) } else { (-dy as i32, true) };
-            let c = editor::adjust(&mut self.score, t, d, big, self.held.x, &mut self.digit);
+            let c = editor::adjust(&mut self.score, t, d, big, self.held.x);
             if t == Target::Bpm && c != Change::None && self.playing.is_some() {
                 let _ = self.tx.send(audio::Cmd::Bpm(self.score.bpm));
                 if let Some(p) = &mut self.playing { if was_live { p.1 = self.score.bpm; } }

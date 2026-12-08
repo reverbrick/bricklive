@@ -112,64 +112,42 @@ impl Kind {
     }
 }
 
-/// Frequencies step by pitch, everything else by digits.
-pub fn is_pitch(a: &Arg) -> bool { matches!(a.name, "freq" | "cutoff") }
-
-/// Decimals the number shows (0.125: 3, 0.4: 1, 40.0: 0).
-pub fn decimals(v: f32) -> u32 {
-    let s = fmt_num(v, false);
-    match s.split_once('.') { Some((_, "0")) | None => 0, Some((_, f)) => f.len() as u32 }
+/// The fine step of an argument (A + left/right). Coarse (A + up/down) is always
+/// ten times it, and holding X makes either a hundred times bigger. Fixed per
+/// argument, so a number always moves the same way whatever it shows.
+pub fn fine_step(a: &Arg) -> f32 {
+    let Some((_, max, _, int)) = a.kind.range() else { return 0.0 };
+    if int { return 1.0; }
+    match a.name {
+        "freq" => 0.01,
+        "cutoff" | "ms" => 0.1,
+        "attack" | "decay" | "release" => 0.001,
+        "rate" if max < 1.0 => 0.001, // onepole
+        _ => 0.01,
+    }
 }
 
-/// The most decimals `tidy` keeps at this size.
-fn max_decimals(v: f32) -> u32 {
-    let a = v.abs();
-    if a >= 1000.0 { 0 } else if a >= 100.0 { 1 } else if a >= 10.0 { 2 } else { 3 }
-}
-
-/// The digit a step changes when the cursor arrives on `v`: its last shown digit,
-/// or for zero the default's.
-pub fn precision(v: f32, a: &Arg) -> u32 {
-    let def = match a.kind { Kind::Num { def, .. } | Kind::NumOrRef { def, .. } => def, _ => 0.0 };
-    decimals(if v == 0.0 { def } else { v })
-}
-
-/// Step a number. Whole numbers move by 1 (big: 10). Frequencies move a semitone
-/// (big: an octave; fine: a tenth of one). Other numbers turn one digit: the one
-/// `dec` places after the point (small), or the one before it (big), so 0.125 moves
-/// by 0.001 and 0.01. Crossing zero stops at zero.
-pub fn step(v: f32, a: &Arg, d: i32, big: bool, fine: bool, dec: u32) -> f32 {
-    let Some((min, max, exp, int)) = a.kind.range() else { return v };
-    let d = d as f32;
-    let out = if int {
-        v.round() + d * if big { 10.0 } else { 1.0 }
-    } else if exp && is_pitch(a) {
-        let semis = if big { 12.0 } else if fine { 0.1 } else { 1.0 };
-        let base = if v.abs() < min.max(1e-6) { min.max(1e-6) } else { v };
-        base * 2f32.powf(d * semis / 12.0)
-    } else {
-        let unit = 10f32.powi(-(dec as i32));
-        let out = v + d * if big { unit * 10.0 } else { unit };
-        let out = (out / unit).round() * unit;
-        if v != 0.0 && out != 0.0 && (out > 0.0) != (v > 0.0) { 0.0 } else { out }
-    };
+/// Step a number by its fine step (`big`: coarse; `fast`: X held). Crossing zero
+/// stops at zero.
+pub fn step(v: f32, a: &Arg, d: i32, big: bool, fast: bool) -> f32 {
+    let Some((min, max, _, int)) = a.kind.range() else { return v };
+    let s = fine_step(a) * if big { 10.0 } else { 1.0 } * if fast { 100.0 } else { 1.0 };
+    let out = v + d as f32 * s;
+    let out = if v != 0.0 && out != 0.0 && (out > 0.0) != (v > 0.0) { 0.0 } else { out };
     let out = out.clamp(min, max);
     if int { out.round() } else { tidy(out) }
 }
 
-/// The digit to step: what the value shows, kept while the cursor stays on it (so
-/// 0.129 + 0.001 = 0.13 still moves by 0.001), one more with X held.
-pub fn step_digit(v: f32, a: &Arg, kept: Option<u32>, fine: bool) -> u32 {
-    let d = precision(v, a).max(kept.unwrap_or(0)) + fine as u32;
-    d.min(max_decimals(v))
+/// The steps as the help line shows them: "STEP 0.01/0.1  X 1/10".
+pub fn step_text(a: &Arg) -> String {
+    let f = fine_step(a);
+    if f == 0.0 { return String::new(); }
+    let n = |x: f32| fmt_num(x, x >= 1.0);
+    format!("STEP {}/{}  X {}/{}", n(f), n(f * 10.0), n(f * 100.0), n(f * 1000.0))
 }
 
-/// Round to a precision that suits the size, so stepped numbers stay readable.
-pub fn tidy(v: f32) -> f32 {
-    let a = v.abs();
-    let p = if a >= 1000.0 { 1.0 } else if a >= 100.0 { 10.0 } else if a >= 10.0 { 100.0 } else { 1000.0 };
-    (v * p).round() / p
-}
+/// Round to the finest step (0.001), so stepped numbers stay exact.
+pub fn tidy(v: f32) -> f32 { (v * 1000.0).round() / 1000.0 }
 
 /// A number as glicol text: integers stay integers, others get a point.
 pub fn fmt_num(v: f32, int: bool) -> String {
@@ -184,30 +162,35 @@ mod tests {
     use super::*;
     #[test] fn steps() {
         let arg = |n: &str, i: usize| NODES[lookup(n).unwrap()].args[i];
-        let st = |v: f32, a: &Arg, d: i32, big: bool| step(v, a, d, big, false, step_digit(v, a, None, false));
-        let f = arg("lpf", 0);
-        assert_eq!(step(1000.0, &f, 12, false, false, 0), 2000.0); // 12 semitones
-        assert_eq!(step(1000.0, &f, 1, true, false, 0), 2000.0); // an octave
-        assert_eq!(step(19000.0, &f, 1, true, false, 0), 20000.0); // clamped
+        let freq = arg("sin", 0);
+        assert_eq!(step(440.0, &freq, 1, false, false), 440.01);
+        assert_eq!(step(440.0, &freq, 1, true, false), 440.1);
+        assert_eq!(step(440.0, &freq, 1, false, true), 441.0);
+        assert_eq!(step(440.0, &freq, -1, true, true), 430.0);
+        assert_eq!(step(0.25, &freq, 1, false, false), 0.26); // an LFO
+        let cut = arg("lpf", 0);
+        assert_eq!(step(4400.0, &cut, 1, false, false), 4400.1); // not rounded away
+        assert_eq!(step(4400.0, &cut, 1, true, true), 4500.0);
+        assert_eq!(step(19990.0, &cut, 1, true, true), 20000.0); // clamped
         let decay = arg("sawsynth", 1);
-        assert_eq!(st(0.125, &decay, 1, false), 0.126); // the last digit
-        assert_eq!(st(0.125, &decay, -1, true), 0.115); // the one before
-        assert_eq!(step(0.129, &decay, 1, false, false, step_digit(0.129, &decay, None, false)), 0.13);
-        assert_eq!(step(0.13, &decay, 1, false, false, step_digit(0.13, &decay, Some(3), false)), 0.131); // kept
-        assert_eq!(step_digit(0.4, &decay, None, true), 2); // X: one digit finer
+        assert_eq!(step(0.125, &decay, 1, false, false), 0.126);
+        assert_eq!(step(0.125, &decay, -1, true, false), 0.115);
+        assert_eq!(step(0.129, &decay, 1, false, false), 0.13);
+        assert_eq!(step(0.13, &decay, 1, false, false), 0.131); // the same step on
         let by = arg("mul", 0);
         let mut v = 0.4;
-        for _ in 0..4 { v = st(v, &by, -1, false); }
+        for _ in 0..4 { v = step(v, &by, -1, true, false); }
         assert_eq!(v, 0.0); // 0.4 -> 0.3 -> 0.2 -> 0.1 -> 0.0
-        assert_eq!(st(0.05, &by, -1, true), 0.0); // stops at zero
-        assert_eq!(st(0.0, &by, 1, false), 0.1); // zero steps like the default (0.5)
-        assert_eq!(st(40.0, &by, 1, false), 41.0);
-        assert_eq!(st(40.0, &by, 1, true), 50.0);
-        assert_eq!(st(250.0, &arg("delayms", 0), 1, false), 251.0);
-        assert_eq!(st(1.0, &arg("lpf", 1), 1, false), 2.0);
-        assert_eq!(step(1.0, &arg("lpf", 1), 1, false, false, step_digit(1.0, &arg("lpf", 1), None, true)), 1.1);
+        assert_eq!(step(0.05, &by, -1, true, false), 0.0); // stops at zero
+        assert_eq!(step(0.0, &by, 1, true, false), 0.1);
+        assert_eq!(step(0.4, &by, 1, false, false), 0.41);
+        assert_eq!(step(40.0, &by, 1, false, false), 40.01);
+        assert_eq!(step(250.0, &arg("delayms", 0), 1, false, false), 250.1);
+        assert_eq!(step(0.9, &arg("onepole", 0), 1, false, false), 0.901);
         let seed = arg("noise", 0);
-        assert_eq!(st(42.0, &seed, -1, true), 32.0);
+        assert_eq!(step(42.0, &seed, -1, true, false), 32.0);
+        assert_eq!(step_text(&freq), "STEP 0.01/0.1  X 1/10");
+        assert_eq!(step_text(&decay), "STEP 0.001/0.01  X 0.1/1");
         assert_eq!(fmt_num(440.0, false), "440.0");
         assert_eq!(fmt_num(0.0123, false), "0.012");
         assert_eq!(fmt_num(-0.5, false), "-0.5");

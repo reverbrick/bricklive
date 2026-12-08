@@ -14,8 +14,17 @@ It's a sibling of [BrickCollider](https://github.com/reverbrick/brickcollider) a
 - **Rows and cells.** Each node of a chain is a row, and every word in it is a cell you can move to: line names, node names, numbers, notes and references.
 - **The dictionary.** Press A on a node name, or on `+` at the end of a chain, to open a list of all the nodes. They're grouped as sources, sequencing, synths, drums, filters, envelopes, math, effects and mixing. A panel shows what the selected node does, its arguments and ranges, and an example.
 - **Values.** Hold A and use the d-pad to change the value under the cursor.
-  - Numbers turn one digit, the last one shown: 0.125 moves by 0.001 (up/down: 0.01), 0.4 by 0.1, 250 by 1. Hold X for one digit finer. The digit stays while the cursor stays on the number, so 0.129 goes on to 0.131, not 0.14. Stepping across zero stops at zero.
-  - Frequencies and cutoffs move a semitone at a time (up/down: an octave; with X, a tenth of a semitone).
+  - Every number has a fixed fine step (A + left/right) and a coarse step ten times it (A + up/down). Holding X makes either a hundred times bigger, to travel far. The help line shows the steps of the number under the cursor.
+
+    | Numbers | Fine | Coarse | X + fine | X + coarse |
+    |---|---|---|---|---|
+    | frequencies (Hz) | 0.01 | 0.1 | 1 | 10 |
+    | cutoffs (Hz), delay times (ms) | 0.1 | 1 | 10 | 100 |
+    | attack, decay, release (seconds), onepole rate | 0.001 | 0.01 | 0.1 | 1 |
+    | everything else (levels, mix, q, speed, pan…) | 0.01 | 0.1 | 1 | 10 |
+    | whole numbers (seed, samples) | 1 | 10 | 100 | 1000 |
+
+    Stepping across zero stops at zero.
   - Notes move a semitone at a time (up/down: an octave).
   - Node names switch to the next node of the same kind (up/down: the next kind). Numbers carry over where they fit.
   - Line names cycle through `o`, `~a` … `~z`, `~bass` and so on, and every reference to the line is renamed with it.
@@ -28,9 +37,9 @@ It's a sibling of [BrickCollider](https://github.com/reverbrick/brickcollider) a
 | Input | Action |
 |---|---|
 | **D-pad** | Move the cursor |
-| **A held + left / right** | Small step |
-| **A held + up / down** | Big step |
-| **+ X held** | Finer steps |
+| **A held + left / right** | Fine step |
+| **A held + up / down** | Coarse step (10× fine) |
+| **+ X held** | Steps 100× bigger, to travel far |
 | **A** (tap) | Open the dictionary on a node name or `+`. Choose a line (`~name`) for an argument that takes a signal. On a note, switch between rest and note. On `+` after steps, add a step |
 | **B held + A** | Delete what's under the cursor (a number goes back to its default) |
 | **SELECT + A** | On a node: insert a node before it. On a note: divide its step (`60` → `60+60`) |
@@ -79,7 +88,7 @@ Scores are plain glicol text files, kept in `BrickLive/scores/*.glicol` on the S
 | `idea-stereo` | `balance`: two saws a little out of tune, left and right |
 | `idea-shimmer` | all-pass filters in a row, then plate reverb |
 
-**Live templates**, for playing a set. Only the kick (or the drone) plays at first; every other part ends in `mul 0.0`, its fader. Hold A on the 0.0 and press up to bring a part in at 1.0, or right to raise it slowly. Down takes it out again. Each score's `o` line ends in a master `mul`, the master fader.
+**Live templates**, for playing a set. Only the kick (or the drone) plays at first; every other part ends in `mul 0.0`, its fader. Hold A on the 0.0 and press up to raise it by 0.1 at a time, or right by 0.01. Down takes it out again. Each score's `o` line ends in a master `mul`, the master fader.
 
 | Score | BPM | Parts |
 |---|---|---|

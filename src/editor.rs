@@ -164,9 +164,8 @@ fn cycle<T: PartialEq + Clone>(list: &[T], cur: &T, d: i32) -> Option<T> {
 
 fn node_mut(s: &mut Score, l: usize, n: usize) -> Option<&mut Node> { s.lines.get_mut(l)?.nodes.get_mut(n) }
 
-/// Change the value under the cursor: d = -1/+1, `big` for up/down, `fine` with X.
-/// `digit` keeps the digit numbers step by while the cursor stays on one.
-pub fn adjust(s: &mut Score, t: Target, d: i32, big: bool, fine: bool, digit: &mut Option<(Target, u32)>) -> Change {
+/// Change the value under the cursor: d = -1/+1, `big` for up/down, `fast` with X.
+pub fn adjust(s: &mut Score, t: Target, d: i32, big: bool, fast: bool) -> Change {
     let refs = s.refs();
     match t {
         Target::Bpm => {
@@ -204,16 +203,7 @@ pub fn adjust(s: &mut Score, t: Target, d: i32, big: bool, fine: bool, digit: &m
             let Some(def) = node.def else { return Change::None };
             let arg = NODES[def].args[a];
             match &mut node.args[a] {
-                Val::Num(x) => {
-                    let kept = digit.filter(|(dt, _)| *dt == t).map(|(_, n)| n);
-                    let n = dict::step_digit(*x, &arg, kept, fine);
-                    let v = dict::step(*x, &arg, d, big, fine, n);
-                    // remember the digit, unless X made it finer only for this step
-                    *digit = Some((t, if fine { kept.unwrap_or(0).max(dict::precision(v, &arg)) } else { n }));
-                    if v == *x { return Change::None }
-                    *x = v;
-                    Change::Value
-                }
+                Val::Num(x) => { let v = dict::step(*x, &arg, d, big, fast); if v == *x { return Change::None } *x = v; Change::Value }
                 Val::Ref(r) => { let Some(v) = cycle(&refs, r, d) else { return Change::None }; if v == *r { return Change::None } *r = v; Change::Structure }
                 _ => Change::None,
             }
@@ -360,8 +350,9 @@ pub fn help(s: &Score, t: Option<Target>) -> String {
             Some((lo, hi, _, _)) => format!(" {}..{}", dict::fmt_num(lo, lo.fract() == 0.0 && hi.fract() == 0.0), dict::fmt_num(hi, lo.fract() == 0.0 && hi.fract() == 0.0)),
             None => String::new(),
         };
-        let or_ref = if matches!(ar.kind, Kind::NumOrRef { .. }) { "  A: USE A LINE" } else { "" };
-        format!("{} {}{}{}", def.name, ar.name, range, or_ref)
+        let or_ref = if matches!(ar.kind, Kind::NumOrRef { .. }) { "  A: LINE" } else { "" };
+        let steps = match &s.lines[l].nodes[n].args[a] { Val::Num(_) => format!("  {}", dict::step_text(ar)), _ => String::new() };
+        format!("{} {}{}{}{}", def.name, ar.name, range, steps, or_ref)
     };
     match t {
         None => String::new(),
@@ -409,7 +400,7 @@ mod tests {
     #[test] fn edits() {
         let mut s = Score::parse(DEFAULT);
         // kick: speed 4.0 >> seq 60 _ 60 _ >> bd 0.2
-        assert_eq!(adjust(&mut s, Target::Elem(0, 1, 0, 0, 0), 1, true, false, &mut None), Change::Value);
+        assert_eq!(adjust(&mut s, Target::Elem(0, 1, 0, 0, 0), 1, true, false), Change::Value);
         assert_eq!(toggle_rest(&mut s, Target::Elem(0, 1, 0, 1, 0)), Change::Structure);
         assert_eq!(s.lines[0].nodes[1].code(), "seq 72 72 60 _");
         split(&mut s, Target::Elem(0, 1, 0, 2, 0));
@@ -417,10 +408,10 @@ mod tests {
         delete(&mut s, Target::Elem(0, 1, 0, 3, 0));
         assert_eq!(s.lines[0].nodes[1].code(), "seq 72 72 60+60");
         // next node in the category: bd -> sn
-        adjust(&mut s, Target::NodeName(0, 2), 1, false, false, &mut None);
+        adjust(&mut s, Target::NodeName(0, 2), 1, false, false);
         assert_eq!(s.lines[0].nodes[2].code(), "sn 0.2");
         // renaming a line renames its uses
-        adjust(&mut s, Target::LineName(0), 1, false, false, &mut None);
+        adjust(&mut s, Target::LineName(0), 1, false, false);
         let name = s.lines[0].name.clone();
         assert!(s.code().contains(&format!("mix {name} ")), "{}", s.code());
         let t = place_node(&mut s, Place::NewLine, dict::lookup("sin").unwrap());
