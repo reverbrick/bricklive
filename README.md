@@ -4,18 +4,10 @@
 
 It's a sibling of [BrickCollider](https://github.com/reverbrick/brickcollider) and shares its screen, button and build code.
 
-```
-BPM     120
-~kick:  speed 4.0 >> seq 60 _ 60 _ >> bd 0.2
-~hat:   speed 4.0 >> seq _ 60 _ 60+60 >> hh 0.03
-     >> mul 0.4
-~bass:  speed 2.0 >> seq 36 _ 36 39 _ 43 _ 34
-     >> sawsynth 0.01 0.2
-     >> lpf 600.0 2.0
-     >> mul 0.5
-o:      mix ~kick ~hat ~bass
-     >> plate 0.1
-```
+| | |
+|---|---|
+| ![The editor: the demo score as rows of nodes, playing LIVE](docs/screens/editor.png) | ![The dictionary: every node, with what it does and its arguments](docs/screens/dictionary.png) |
+| **The editor.** One row per node, coloured by kind. The cursor is the cyan cell, and the help line says what it edits. | **The dictionary.** Press A on a node name or `+` to pick from every node. The panel shows what the node does, its range and an example. |
 
 ## How it plays
 
