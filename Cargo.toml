@@ -15,3 +15,7 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
+
+# glicol's parser with the seq timing fix (vendor/glicol_parser/Cargo.toml)
+[patch."https://github.com/chaosprint/glicol"]
+glicol_parser = { path = "vendor/glicol_parser" }

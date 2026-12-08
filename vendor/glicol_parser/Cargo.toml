@@ -1,0 +1,16 @@
+# glicol's parser (chaosprint/glicol rs/parser at 36873c2, MIT), with one fix:
+# seq event times as fractions of the bar, which the sequencer expects (upstream
+# gives them in steps, so every step after the first never plays). See README.
+[package]
+name = "glicol_parser"
+version = "0.14.0-dev"
+edition = "2021"
+license-file = "LICENSE"
+description = "Parser for Glicol language (BrickLive's patched copy)."
+
+[dependencies]
+pest = "2.7.9"
+pest_derive = "2.7.9"
+hashbrown = "0.14.3"
+fasteval = "0.2.4"
+yoke = { version = "0.7.3", default-features = false, features = ["derive", "alloc"] }

@@ -62,6 +62,10 @@ This downloads the latest CI build, pushes it to `/mnt/SDCARD/BrickLive` and ins
 - **Audio.** glicol renders blocks of 128 frames on a realtime thread. They're written to ALSA `hw:0,0` at 48 kHz, 3 periods (8 ms), with no JACK and no system mixer.
   - libasound is loaded at run time, so the build needs no ALSA headers.
   - A panic inside glicol rebuilds the engine from the last good code.
+- **glicol's parser is patched.** [vendor/glicol_parser](vendor/glicol_parser) holds the parser from glicol's main branch with one fix:
+  - glicol's sequencer reads each `seq` event's time as a fraction of the bar, but the parser gives the step number;
+  - so upstream, every step after the first never fires and a whole bar plays at once;
+  - the copy divides by the number of steps, and `seq_steps_spread_over_the_bar` tests it by rendering real audio.
 - **CI** ([.github/workflows/build.yml](.github/workflows/build.yml)) cross-compiles for aarch64 on x86 runners inside Debian 11. Its glibc 2.31 is older than the Brick's 2.33. It also:
   - runs the tests, which include checking that every dictionary node with its defaults is code glicol accepts;
   - checks the example scores;

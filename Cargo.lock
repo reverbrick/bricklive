@@ -276,7 +276,6 @@ dependencies = [
 [[package]]
 name = "glicol_parser"
 version = "0.14.0-dev"
-source = "git+https://github.com/chaosprint/glicol?rev=36873c2#36873c2bd4493b3a74bec4daece991c7e2376e9f"
 dependencies = [
  "fasteval",
  "hashbrown 0.14.5",

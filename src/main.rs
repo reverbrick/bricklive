@@ -652,3 +652,45 @@ mod tests {
         assert_eq!(check(""), Ok(()));
     }
 }
+
+#[cfg(test)]
+mod timing {
+    /// Onsets (seconds) of `code` over `secs`: where the level jumps after quiet.
+    pub fn onsets(code: &str, secs: f32) -> Vec<f32> {
+        let mut e = glicol::Engine::<{ crate::audio::BLOCK }>::new();
+        e.set_sr(48000);
+        e.update_with_code(code).unwrap();
+        let mut out = vec![];
+        let mut env = 0f32;
+        let mut quiet = 99999usize;
+        let blocks = (secs * 48000.0 / 128.0) as usize;
+        for b in 0..blocks {
+            let buf = e.next_block(vec![]);
+            for (i, x) in buf[0].iter().enumerate() {
+                let a = x.abs();
+                if a > 0.05 && quiet > 2400 { out.push((b * 128 + i) as f32 / 48000.0); }
+                if a > 0.05 { quiet = 0 } else { quiet += 1 }
+                env = env.max(a);
+            }
+        }
+        out
+    }
+    fn near(got: &[f32], want: &[f32]) -> bool {
+        let got: Vec<f32> = got.iter().copied().filter(|&t| t > 0.01).collect(); // skip the start transient
+        got.len() == want.len() && got.iter().zip(want).all(|(a, b)| (a - b).abs() < 0.01)
+    }
+    /// Steps fall at their place in the bar (glicol's parser gives step numbers; the
+    /// vendored copy gives fractions of the bar, which the sequencer expects).
+    #[test] fn seq_steps_spread_over_the_bar() {
+        // 120 bpm: a bar is 2 s, so 4 steps are 0.5 s apart
+        let o = onsets("o: seq 60 60 60 60 >> bd 0.05", 2.0);
+        assert!(near(&o, &[0.5, 1.0, 1.5]), "{o:?}");
+        let o = onsets("o: seq _ _ 60 _ >> sawsynth 0.001 0.05", 4.0);
+        assert!(near(&o, &[1.0, 3.0]), "{o:?}");
+        let o = onsets("o: speed 2.0 >> seq 60 _ 60 _ >> bd 0.05", 2.0);
+        assert!(near(&o, &[0.5, 1.0, 1.5]), "{o:?}");
+        // a divided step: 60_60 = note, rest, note in the first quarter (0.5 s / 3)
+        let o = onsets("o: seq 60_60 _ _ _ >> sawsynth 0.001 0.02", 2.0);
+        assert!(near(&o, &[0.333]), "{o:?}");
+    }
+}
