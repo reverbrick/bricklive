@@ -89,11 +89,12 @@ pub fn layout(s: &Score, cols: usize) -> Vec<Row> {
                 }
             }
         }
+        // `>> +` (add a node) at the end of the chain's last row, or on a row of its own
+        let end = row.last().map_or(IND, |c| c.col + c.text.chars().count());
+        let col = if line.nodes.is_empty() { IND } else if end + 5 <= cols { end + 1 } else { rows.push(std::mem::take(&mut row)); IND - 3 };
+        row.push(Cell { col, text: ">>".into(), color: DIM, target: None });
+        row.push(Cell { col: col + 3, text: "+".into(), color: ADD, target: Some(Target::AddNode(l)) });
         rows.push(std::mem::take(&mut row));
-        rows.push(vec![
-            Cell { col: IND - 3, text: ">>".into(), color: DIM, target: None },
-            Cell { col: IND, text: "+".into(), color: ADD, target: Some(Target::AddNode(l)) },
-        ]);
     }
     rows.push(vec![Cell { col: 0, text: "+ LINE".into(), color: ADD, target: Some(Target::AddLine) }]);
     rows
