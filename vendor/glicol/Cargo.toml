@@ -1,0 +1,23 @@
+# glicol's engine (chaosprint/glicol rs/main at 36873c2, MIT), with two changes for
+# live editing, see README: a changed value updates the running node in place, and a
+# new seq starts on the engine's clock.
+[package]
+name = "glicol"
+version = "0.14.0-dev"
+edition = "2021"
+license-file = "LICENSE"
+description = "Glicol engine (BrickLive's patched copy)."
+
+[features]
+default = []
+use-samples = []
+use-meta = []
+bela = []
+
+[dependencies]
+petgraph = { version = "0.6", default-features = false, features = ["stable_graph"] }
+glicol_parser = { git = "https://github.com/chaosprint/glicol", rev = "36873c2" }
+glicol_synth = { git = "https://github.com/chaosprint/glicol", rev = "36873c2", features = ["use-samples", "use-meta"] }
+pest = "2.7.9"
+hashbrown = "0.14.3"
+yoke = { version = "0.7.3", default-features = false, features = ["derive", "alloc"] }

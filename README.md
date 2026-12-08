@@ -66,6 +66,11 @@ This downloads the latest CI build, pushes it to `/mnt/SDCARD/BrickLive` and ins
   - glicol's sequencer reads each `seq` event's time as a fraction of the bar, but the parser gives the step number;
   - so upstream, every step after the first never fires and a whole bar plays at once;
   - the copy divides by the number of steps, and `seq_steps_spread_over_the_bar` tests it by rendering real audio.
+- **glicol's engine is patched too, so edits stay in time.** Upstream, changing any value in a node rebuilds that node, and a rebuilt `seq` starts again from its first step, out of time with the rest. [vendor/glicol](vendor/glicol) instead:
+  - updates a node in place when only its values changed;
+  - starts a new or rebuilt `seq` at the engine's current position in the bar.
+  
+  [vendor/glicol_synth](vendor/glicol_synth) makes a new envelope start silent, so swapping a synth doesn't play a stray note. `edits_stay_in_time` renders audio, edits the score mid-bar and checks that every onset stays on the grid.
 - **CI** ([.github/workflows/build.yml](.github/workflows/build.yml)) cross-compiles for aarch64 on x86 runners inside Debian 11. Its glibc 2.31 is older than the Brick's 2.33. It also:
   - runs the tests, which include checking that every dictionary node with its defaults is code glicol accepts;
   - checks the example scores;

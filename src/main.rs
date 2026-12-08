@@ -22,13 +22,14 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-const SCALE: usize = 3;
-const CW: usize = 18; // character advance at SCALE
+const SCALE: f32 = 3.5;
+const SMALL: f32 = 2.5; // help line, meter, panel text
+const CW: usize = 21; // character advance at SCALE
 const X0: usize = 12;
 const HEAD_H: usize = 56;
-const ROW_H: usize = 36;
+const ROW_H: usize = 40;
 const ROWS_Y: usize = 60;
-const HELP_Y: usize = 696;
+const HELP_Y: usize = 700;
 const VIS: usize = (HELP_Y - ROWS_Y) / ROW_H;
 const COLS: usize = (1024 - 2 * X0) / CW;
 const ROWS_PER_FRAME: usize = 6;
@@ -449,10 +450,10 @@ impl App {
         if head != self.head_drawn {
             fb.rect(0, 0, fb.w, HEAD_H, HEAD_BG);
             let (title, file, status, scol, meter) = self.head_parts();
-            fb.text(X0, 17, SCALE, GREEN, &title);
-            fb.text(X0 + 11 * CW, 17, SCALE, TEXT, &file);
-            fb.text(X0 + 30 * CW, 17, SCALE, scol, status);
-            fb.text(fb.w - X0 - meter.len() * 12, 21, 2, DIM, &meter);
+            fb.text(X0, 16, SCALE, GREEN, &title);
+            fb.text(X0 + 11 * CW, 16, SCALE, TEXT, &file);
+            fb.text(X0 + 26 * CW, 16, SCALE, scol, status);
+            fb.text(fb.w - X0 - meter.len() * 15, 20, SMALL, DIM, &meter);
             self.head_drawn = head;
             return; // one region per frame
         }
@@ -505,8 +506,8 @@ impl App {
         if help != self.help_drawn {
             fb.rect(0, HELP_Y, fb.w, fb.h - HELP_Y, HEAD_BG);
             let (l1, l2) = help.split_once('\n').unwrap_or((&help, ""));
-            fb.text(X0, HELP_Y + 12, 2, TEXT, l1);
-            fb.text(X0, HELP_Y + 40, 2, if self.error.is_some() { RED } else { DIM }, l2);
+            fb.text(X0, HELP_Y + 11, SMALL, TEXT, l1);
+            fb.text(X0, HELP_Y + 40, SMALL, if self.error.is_some() { RED } else { DIM }, l2);
             self.help_drawn = help;
         }
     }
@@ -521,7 +522,7 @@ impl App {
         }
         let file = self.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         let (st, c) = self.status();
-        ("BRICKLIVE".into(), file.chars().take(18).collect(), st, c, meter)
+        ("BRICKLIVE".into(), file.chars().take(15).collect(), st, c, meter)
     }
     fn head_text(&self) -> String { let (a, b, c, _, d) = self.head_parts(); format!("{a}|{b}|{c}|{d}") }
     fn help_text(&self) -> String {
@@ -530,7 +531,7 @@ impl App {
             Some(e) => e.clone(),
             None => "A+ARROWS CHANGE  A PICK  B+A DELETE  START RUN/STOP  SELECT SCORES".into(),
         };
-        format!("{}\n{}", h.chars().take(84).collect::<String>(), l2.chars().take(84).collect::<String>())
+        format!("{}\n{}", h.chars().take(66).collect::<String>(), l2.chars().take(66).collect::<String>())
     }
 }
 
@@ -540,19 +541,19 @@ fn draw_panel(fb: &mut fb::Fb, x: usize, y: usize, pick: &Pick, s: &Score) {
         let mut y = y0;
         let mut line = String::new();
         for w in text.split_whitespace() {
-            if line.len() + w.len() + 1 > 30 && !line.is_empty() { fb.text(x, y, 2, color, &line); y += 22; line.clear(); if y > max { return y } }
+            if line.len() + w.len() + 1 > 26 && !line.is_empty() { fb.text(x, y, SMALL, color, &line); y += 26; line.clear(); if y > max { return y } }
             if !line.is_empty() { line.push(' '); }
             line.push_str(w);
         }
-        if !line.is_empty() { fb.text(x, y, 2, color, &line); y += 22; }
+        if !line.is_empty() { fb.text(x, y, SMALL, color, &line); y += 26; }
         y
     };
     match pick {
         Pick::Node(d) => {
             let n = &dict::NODES[*d];
-            fb.text(x, y, 4, n.cat.color(), n.name);
-            fb.text(x, y + 44, 2, DIM, n.cat.name());
-            let mut yy = wrap(fb, y + 80, n.desc, TEXT, 600) + 16;
+            fb.text(x, y, 4.5, n.cat.color(), n.name);
+            fb.text(x, y + 48, SMALL, DIM, n.cat.name());
+            let mut yy = wrap(fb, y + 86, n.desc, TEXT, 600) + 16;
             for a in n.args {
                 let what = match a.kind {
                     dict::Kind::Num { min, max, .. } => format!("{} {}..{}", a.name, dict::fmt_num(min, false), dict::fmt_num(max, false)),
@@ -565,29 +566,29 @@ fn draw_panel(fb: &mut fb::Fb, x: usize, y: usize, pick: &Pick, s: &Score) {
                 yy = wrap(fb, yy, &what, CYAN, 600);
             }
             yy += 16;
-            fb.text(x, yy, 2, DIM, "EXAMPLE");
-            wrap(fb, yy + 26, &score::Node::new(*d).code(), TEXT, 700);
+            fb.text(x, yy, SMALL, DIM, "EXAMPLE");
+            wrap(fb, yy + 30, &score::Node::new(*d).code(), TEXT, 700);
         }
         Pick::Ref(r) => {
-            fb.text(x, y, 4, editor::REF, r);
+            fb.text(x, y, 4.5, editor::REF, r);
             if let Some(l) = s.lines.iter().find(|l| &l.name == r) {
-                wrap(fb, y + 60, &l.nodes.iter().map(|n| n.code()).collect::<Vec<_>>().join(" >> "), TEXT, 700);
+                wrap(fb, y + 64, &l.nodes.iter().map(|n| n.code()).collect::<Vec<_>>().join(" >> "), TEXT, 700);
             }
         }
-        Pick::Number => { fb.text(x, y, 4, TEXT, "NUMBER"); wrap(fb, y + 60, "back to a number (its default)", DIM, 700); }
+        Pick::Number => { fb.text(x, y, 4.5, TEXT, "NUMBER"); wrap(fb, y + 64, "back to a number (its default)", DIM, 700); }
         Pick::File(p) => {
             let sc = load(p);
-            fb.text(x, y, 3, TEXT, &p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
-            fb.text(x, y + 34, 2, DIM, &format!("BPM {}  {} LINES", dict::fmt_num(sc.bpm, true), sc.lines.len()));
-            let mut yy = y + 70;
+            fb.text(x, y, SCALE, TEXT, &p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
+            fb.text(x, y + 38, SMALL, DIM, &format!("BPM {}  {} LINES", dict::fmt_num(sc.bpm, true), sc.lines.len()));
+            let mut yy = y + 76;
             for l in &sc.lines {
                 yy = wrap(fb, yy, &format!("{}: {}", l.name, l.nodes.iter().map(|n| n.name().to_string()).collect::<Vec<_>>().join(" >> ")), TEXT, 640) + 6;
                 if yy > 640 { break; }
             }
         }
-        Pick::NewFile => { fb.text(x, y, 3, editor::ADD, "NEW SCORE"); wrap(fb, y + 50, "a new score with one line to start from", DIM, 700); }
+        Pick::NewFile => { fb.text(x, y, SCALE, editor::ADD, "NEW SCORE"); wrap(fb, y + 54, "a new score with one line to start from", DIM, 700); }
     }
-    fb.text(x, 700, 2, DIM, "A CHOOSE   B BACK");
+    fb.text(x, 706, SMALL, DIM, "A CHOOSE   B BACK");
 }
 
 fn load(p: &Path) -> Score { Score::parse(&std::fs::read_to_string(p).unwrap_or_default()) }
@@ -692,5 +693,48 @@ mod timing {
         // a divided step: 60_60 = note, rest, note in the first quarter (0.5 s / 3)
         let o = onsets("o: seq 60_60 _ _ _ >> sawsynth 0.001 0.02", 2.0);
         assert!(near(&o, &[0.333]), "{o:?}");
+    }
+}
+
+#[cfg(test)]
+mod resync {
+    /// Onsets (s) of `code`, switching to `code2` at `at` seconds.
+    fn onsets2(code: &str, code2: &str, at: f32, secs: f32) -> Vec<f32> {
+        let mut e = glicol::Engine::<{ crate::audio::BLOCK }>::new();
+        e.set_sr(48000);
+        e.update_with_code(code).unwrap();
+        let (mut out, mut quiet) = (vec![], 99999usize);
+        let blocks = (secs * 48000.0 / 128.0) as usize;
+        for b in 0..blocks {
+            if b == (at * 48000.0 / 128.0) as usize { e.update_with_code(code2).unwrap(); }
+            for (i, x) in e.next_block(vec![])[0].iter().enumerate() {
+                let a = x.abs();
+                if a > 0.05 && quiet > 2400 { out.push(((b * 128 + i) as f32 / 48000.0 * 100.0).round() / 100.0); }
+                if a > 0.05 { quiet = 0 } else { quiet += 1 }
+            }
+        }
+        out
+    }
+    /// Every hit between `from` and `to` on the grid (multiples of `grid` seconds),
+    /// none missing or extra.
+    fn on_grid(o: &[f32], grid: f32, from: f32, to: f32) -> bool {
+        let got: Vec<f32> = o.iter().copied().filter(|&t| t >= from && t < to).collect();
+        let want: Vec<f32> = (0..).map(|k| k as f32 * grid).take_while(|&t| t < to - 0.01).filter(|&t| t >= from).collect();
+        got.len() == want.len() && got.iter().zip(&want).all(|(a, b)| (a - b).abs() < 0.015)
+    }
+    /// Editing while it plays keeps every line in time (the vendored engine updates
+    /// changed values in place, and starts a rebuilt seq on the engine's clock).
+    #[test] fn edits_stay_in_time() {
+        let a = "o: seq 60 60 60 60 >> sawsynth 0.001 0.05";
+        for (b, grid) in [
+            ("o: seq 72 60 60 60 >> sawsynth 0.001 0.05", 0.5),        // a note
+            ("o: seq 60 60 60 60 >> sawsynth 0.001 0.04", 0.5),        // a synth value
+            ("o: seq 60 60 60 60 60 60 60 60 >> sawsynth 0.001 0.05", 0.25), // more steps
+            ("o: seq 60 60 60 60 >> squsynth 0.001 0.05", 0.5),        // another synth
+            ("o: speed 1.0 >> seq 72 60 60 60 >> sawsynth 0.001 0.05", 0.5), // seq rebuilt
+        ] {
+            let o = onsets2(a, b, 0.7, 3.0);
+            assert!(on_grid(&o, 0.5, 0.0, 0.7) && on_grid(&o, grid, 0.7, 3.0), "{b}: {o:?}");
+        }
     }
 }

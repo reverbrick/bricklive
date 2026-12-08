@@ -92,13 +92,13 @@ impl List {
                 fb.rect(x + 8, y + 4, w - 34, ROW_H - 8, ROW_SEL);
                 fb.rect(x + 8, y + 4, 6, ROW_H - 8, CYAN);
             }
-            fb.text(x + 26, y + 23, 2, DIM, &format!("{:02}", i + 1));
+            fb.text(x + 26, y + 21, 2.5, DIM, &format!("{:02}", i + 1));
             let (tag, col) = it.tag.clone().unwrap_or((it.note.clone(), DIM));
-            let tw = tag.chars().count() * 12;
-            let room = w.saturating_sub(34 + 68 + tw + 24) / 18;
+            let tw = tag.chars().count() * 15;
+            let room = w.saturating_sub(34 + 70 + tw + 24) / 21;
             let label: String = it.label.chars().take(room).collect();
-            fb.text(x + 68, y + 19, 3, if sel { VALUE } else { NAME }, &label);
-            if tw > 0 { fb.text(x + w - 34 - tw - 6, y + 23, 2, col, &tag); }
+            fb.text(x + 70, y + 18, 3.5, if sel { VALUE } else { NAME }, &label);
+            if tw > 0 { fb.text(x + w - 34 - tw - 6, y + 21, 2.5, col, &tag); }
         }
         // scrollbar: this row's piece of the track and thumb
         fb.rect(bar_x, y, 6, ROW_H, TRACK);

@@ -1,0 +1,31 @@
+# glicol's synth (chaosprint/glicol rs/synth at 36873c2, MIT), with one change:
+# envperc starts finished instead of just triggered, so a new synth or drum doesn't
+# sound once when it is created (on a live edit, or at the start of a score).
+[package]
+name = "glicol_synth"
+version = "0.14.0-dev"
+edition = "2021"
+license-file = "LICENSE"
+description = "Glicol synth (BrickLive's patched copy)."
+
+[features]
+default = ["node-boxed", "node-pass", "node-sum"]
+use-samples = ["node-sampling"]
+use-meta = ["node-dynamic"]
+node-boxed = []
+node-pass = []
+node-sampling = []
+node-dynamic = ["rhai"]
+node-sum = ["dasp_slice"]
+wasm-bindgen = ["rhai/wasm-bindgen"]
+
+[dependencies]
+petgraph = { version = "0.6", default-features = false, features = ["stable_graph"] }
+dasp_slice = { version = "0.11.0", default-features = false, features = ["std"], optional = true }
+dasp_ring_buffer = { version = "0.11.0", default-features = false }
+dasp_signal = { version = "0.11.0" }
+dasp_interpolate = { version = "0.11.0", features = ["linear", "sinc"] }
+hashbrown = "0.14.3"
+rhai = { version = "1.12.0", default-features = false, features = ["sync", "f32_float", "only_i32"], optional = true }
+fasteval = "0.2.4"
+glicol_parser = { git = "https://github.com/chaosprint/glicol", rev = "36873c2" }

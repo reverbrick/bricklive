@@ -47,18 +47,24 @@ impl Fb {
         self.mark(x, y, x1, y1);
     }
 
-    /// Draw text; returns the width used. Advance is 6*scale per character.
-    pub fn text(&mut self, x: usize, y: usize, scale: usize, c: u32, s: &str) -> usize {
+    /// Draw text; returns the width used. Advance is 6*scale per character. The scale
+    /// can be fractional (3.5): each font pixel covers whole screen pixels, some one
+    /// wider than others, so the glyphs stay sharp.
+    pub fn text(&mut self, x: usize, y: usize, scale: f32, c: u32, s: &str) -> usize {
+        let edge = |i: usize| (i as f32 * scale).round() as usize;
+        let adv = (font::W + 1) as f32 * scale;
         for (i, ch) in s.chars().enumerate() {
             let g = font::glyph(ch);
-            let gx = x + i * (font::W + 1) * scale;
+            let gx = x + (i as f32 * adv).round() as usize;
             for (r, bits) in g.iter().enumerate() {
                 for col in 0..font::W {
-                    if bits >> (font::W - 1 - col) & 1 == 1 { self.rect(gx + col * scale, y + r * scale, scale, scale, c); }
+                    if bits >> (font::W - 1 - col) & 1 == 1 {
+                        self.rect(gx + edge(col), y + edge(r), edge(col + 1) - edge(col), edge(r + 1) - edge(r), c);
+                    }
                 }
             }
         }
-        s.chars().count() * (font::W + 1) * scale
+        (s.chars().count() as f32 * adv).round() as usize
     }
 
     pub fn flush(&mut self) {

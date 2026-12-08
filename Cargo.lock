@@ -263,7 +263,6 @@ dependencies = [
 [[package]]
 name = "glicol"
 version = "0.14.0-dev"
-source = "git+https://github.com/chaosprint/glicol?rev=36873c2#36873c2bd4493b3a74bec4daece991c7e2376e9f"
 dependencies = [
  "glicol_parser",
  "glicol_synth",
@@ -287,7 +286,6 @@ dependencies = [
 [[package]]
 name = "glicol_synth"
 version = "0.14.0-dev"
-source = "git+https://github.com/chaosprint/glicol?rev=36873c2#36873c2bd4493b3a74bec4daece991c7e2376e9f"
 dependencies = [
  "dasp_interpolate",
  "dasp_ring_buffer",
